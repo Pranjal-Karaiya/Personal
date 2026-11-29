@@ -43,13 +43,13 @@ export const weddingConfig = {
   },
   envelope: {
     enabled: true,
-    useVideo: false,
+    useVideo: true,
     sealText: 'Tap to open',
     inviteText: 'You are invited'
   },
   theme: {
     id: 'royal-prestige',
-    heroVideo: '',
+    heroVideo: 'assets/video/royal-prestige.mp4',
     /**
      * Seconds from intro play start before HTML copy begins its reveal.
      * The small delay keeps the text aligned with the video timing.
