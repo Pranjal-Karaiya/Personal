@@ -63,6 +63,7 @@ function buildVideoEnvelopeHtml(config) {
     ></video>
     <div class="envelope-screen__shade" aria-hidden="true"></div>
     <button type="button" class="envelope-screen__tap" id="envelope-tap" aria-label="Tap to play invitation video"></button>
+    <pre id="video-diagnostic" role="status" aria-live="polite" style="position:fixed;left:8px;right:8px;bottom:8px;z-index:10;margin:0;padding:8px 10px;border-radius:8px;background:rgba(20,12,16,.82);color:#fff;font:10px/1.4 monospace;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none">Video diagnostic: waiting for tap</pre>
   `;
 }
 
@@ -181,6 +182,25 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
 
   const video = screen.querySelector('#envelope-video');
   const tapTarget = screen.querySelector('#envelope-tap');
+  const diagnosticElement = screen.querySelector('#video-diagnostic');
+
+  function updateVideoDiagnostic(eventName, extra = '') {
+    if (!diagnosticElement || !video) return;
+    const mediaError = video.error;
+    diagnosticElement.textContent = [
+      `Event: ${eventName}`,
+      `readyState: ${video.readyState} | networkState: ${video.networkState}`,
+      `paused: ${video.paused} | time: ${Number(video.currentTime || 0).toFixed(2)}s`,
+      `size: ${video.videoWidth || 0}x${video.videoHeight || 0}`,
+      `error: ${mediaError ? `${mediaError.code} ${mediaError.message || ''}` : 'none'}`,
+      extra
+    ].filter(Boolean).join('\\n');
+  }
+
+  ['loadstart', 'loadedmetadata', 'loadeddata', 'canplay', 'playing', 'waiting', 'stalled', 'suspend', 'error', 'timeupdate'].forEach((eventName) => {
+    video?.addEventListener(eventName, () => updateVideoDiagnostic(eventName));
+  });
+  updateVideoDiagnostic('initialized');
 
   function transferVideoToHero() {
     const heroMedia = document.querySelector('#hero .hero__media');
@@ -272,6 +292,7 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
     // call video.play() directly in the tap handler. Do not seek first and
     // do not start background audio before this call; either can consume the
     // short-lived user activation and make WebKit reject video playback.
+    updateVideoDiagnostic('tap received; calling play()');
     let playPromise;
     try {
       playPromise = video.play();
@@ -285,10 +306,12 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
     if (playPromise && typeof playPromise.then === 'function') {
       playPromise
         .then(() => {
+          updateVideoDiagnostic('play() resolved; waiting for playing event');
           // Start optional music only after WebKit has accepted the video.
           onTapToOpen?.();
         })
         .catch((error) => {
+          updateVideoDiagnostic('play() rejected', `${error?.name || 'Error'}: ${error?.message || ''}`);
           introStarted = false;
           tapTarget?.classList.remove('is-playing');
           showClassicFallback(error);
