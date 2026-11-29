@@ -223,23 +223,36 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
     finish(endTime);
   }
 
+  function showClassicFallback() {
+    stopWatchers();
+    screen.classList.remove('envelope-screen--video');
+    screen.innerHTML = buildClassicEnvelopeHtml(config);
+    const fallbackEnvelope = screen.querySelector('#envelope');
+    const fallbackButton = screen.querySelector('#envelope-open');
+    fallbackButton?.addEventListener('click', () => {
+      if (opened) return;
+      opened = true;
+      fallbackButton.disabled = true;
+      onTapToOpen?.();
+      fallbackEnvelope?.classList.add('is-opening');
+      window.setTimeout(() => fallbackEnvelope?.classList.add('is-open'), 50);
+      window.setTimeout(() => finish(), 1400);
+    });
+  }
+
   function playIntro() {
     if (opened || introStarted || !video) return;
-    introStarted = true;
-    onTapToOpen?.();
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
-      try {
-        video.currentTime = video.duration ? video.duration - 0.05 : 0;
-      } catch {
-        /* ignore */
-      }
+      introStarted = true;
+      onTapToOpen?.();
       showCinematicTextStage({ instant: true });
       handoff();
       return;
     }
 
+    introStarted = true;
     tapTarget?.classList.add('is-playing');
     video.muted = true;
     video.playsInline = true;
@@ -253,44 +266,35 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
     );
 
     const syncHtmlToVideo = config.theme?.heroHtmlSyncedToVideo !== false;
+    if (syncHtmlToVideo) startRevealWatchers();
 
-    const beginFromStart = () => {
-      if (syncHtmlToVideo) startRevealWatchers();
-
-      // Start the video first while the tap gesture is still active.
-      // Safari can reject video.play() if another media element consumes
-      // the transient user activation first.
-      const playPromise = video.play();
-
-      if (playPromise && typeof playPromise.then === 'function') {
-        playPromise
-          .then(() => {
-            onTapToOpen?.();
-          })
-          .catch(() => {
-            introStarted = false;
-            tapTarget?.classList.remove('is-playing');
-          });
-      } else {
-        onTapToOpen?.();
-      }
-    };
-
-    const onSeeked = () => {
-      video.removeEventListener('seeked', onSeeked);
-      beginFromStart();
-    };
-
+    // IMPORTANT for iOS Safari and iOS Chrome (both use WebKit):
+    // call video.play() directly in the tap handler. Do not seek first and
+    // do not start background audio before this call; either can consume the
+    // short-lived user activation and make WebKit reject video playback.
+    let playPromise;
     try {
-      video.pause();
-      video.currentTime = 0;
-      if (video.seeking) {
-        video.addEventListener('seeked', onSeeked);
-      } else {
-        beginFromStart();
-      }
+      playPromise = video.play();
     } catch {
-      beginFromStart();
+      introStarted = false;
+      tapTarget?.classList.remove('is-playing');
+      showClassicFallback();
+      return;
+    }
+
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise
+        .then(() => {
+          // Start optional music only after WebKit has accepted the video.
+          onTapToOpen?.();
+        })
+        .catch(() => {
+          introStarted = false;
+          tapTarget?.classList.remove('is-playing');
+          showClassicFallback();
+        });
+    } else {
+      onTapToOpen?.();
     }
   }
 
