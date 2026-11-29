@@ -256,7 +256,7 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
     tapTarget?.addEventListener('click', (event) => {
       event.preventDefault();
       startVideoFromEnvelopeTap();
-    }, { once: true });
+    });
     return;
   }
   openBtn?.addEventListener('click', () => {
