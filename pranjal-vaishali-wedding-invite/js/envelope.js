@@ -66,19 +66,6 @@ function buildVideoEnvelopeHtml(config) {
   `;
 }
 
-function primeVideoFrame(video) {
-  if (!video) return;
-  const seek = () => {
-    try {
-      video.currentTime = 0.01;
-    } catch {
-      /* ignore */
-    }
-    video.pause();
-  };
-  if (video.readyState >= 2) seek();
-  else video.addEventListener('loadeddata', seek, { once: true });
-}
 
 export function initEnvelope(config, onOpened, onTapToOpen) {
   const enabled = config.envelope?.enabled !== false;
@@ -298,7 +285,6 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
     }
   }
 
-  primeVideoFrame(video);
 
   tapTarget?.addEventListener('click', (e) => {
     e.stopPropagation();
