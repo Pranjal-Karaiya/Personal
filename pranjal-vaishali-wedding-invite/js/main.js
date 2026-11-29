@@ -367,11 +367,14 @@ async function initControls() {
 }
 
 function initSiteVersion() {
-  const versionElement = document.getElementById("site-version");
-  if (!versionElement) return;
   fetch("./version.json", { cache: "no-store" })
     .then((response) => { if (!response.ok) throw new Error("Version file unavailable"); return response.json(); })
-    .then(({ version }) => { if (typeof version === "string" && version.trim()) versionElement.textContent = `v${version.trim()}`; })
+    .then(({ version }) => {
+      const versionElement = document.getElementById("site-version");
+      if (versionElement && typeof version === "string" && version.trim()) {
+        versionElement.textContent = `v${version.trim()}`;
+      }
+    })
     .catch(() => {});
 }
 
