@@ -19,6 +19,7 @@ function buildClassicEnvelopeHtml(config) {
   const dateLine = config.wedding?.displayDate || '';
 
   return `
+    <div class="site-version" id="site-version" aria-label="Website version">v1.0.3</div>
     <div class="envelope" id="envelope" role="presentation">
       <div class="envelope__card" aria-hidden="true">
         <div class="envelope__card-inner">
@@ -49,6 +50,7 @@ function buildVideoEnvelopeHtml(config) {
   const src = getVideoSrc(config);
 
   return `
+    <div class="site-version" id="site-version" aria-label="Website version">v1.0.3</div>
     <video
       class="envelope-screen__video"
       id="envelope-video"
