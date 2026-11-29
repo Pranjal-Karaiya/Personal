@@ -408,3 +408,52 @@ body.envelope-active #main-content {
   margin: 0;
 }
 
+
+
+/* Still-image opening screen; video fades in only after its first frame is ready. */
+.envelope-screen--poster {
+  overflow: hidden;
+  padding: 0;
+  background: #f7c2cf;
+}
+
+.envelope-screen--poster::before {
+  display: none;
+}
+
+.envelope-screen__poster {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 1;
+  transition: opacity 220ms ease;
+}
+
+.envelope-screen__poster.is-hidden {
+  opacity: 0;
+}
+
+.envelope-screen--poster .envelope-screen__video {
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.envelope-screen--poster .envelope-screen__video.is-visible {
+  opacity: 1;
+}
+
+.envelope-screen--poster .envelope-screen__tap {
+  z-index: 4;
+  background: transparent;
+}
+
+.envelope-screen--poster .envelope-screen__tap.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
