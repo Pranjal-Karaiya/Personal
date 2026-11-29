@@ -210,10 +210,23 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
     finish(endTime);
   }
 
-  function showClassicFallback() {
+  function showClassicFallback(playError) {
     stopWatchers();
+    const mediaError = video?.error;
+    const diagnostic = [
+      playError?.name || 'PlaybackError',
+      playError?.message || 'The browser could not start the intro video.',
+      `readyState=${video?.readyState ?? 'n/a'}`,
+      `networkState=${video?.networkState ?? 'n/a'}`,
+      `mediaError=${mediaError ? `${mediaError.code}: ${mediaError.message || 'no message'}` : 'none'}`
+    ].join(' | ');
+    console.error('[Wedding intro video]', diagnostic, playError || mediaError || '');
     screen.classList.remove('envelope-screen--video');
-    screen.innerHTML = buildClassicEnvelopeHtml(config);
+    screen.innerHTML = buildClassicEnvelopeHtml(config) + `
+      <p role="status" style="position:fixed;left:12px;right:12px;bottom:8px;z-index:20;padding:8px 10px;border-radius:8px;background:rgba(35,15,20,.88);color:#fff;font:11px/1.45 monospace;overflow-wrap:anywhere;text-align:left">
+        Video diagnostic: ${diagnostic.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}
+      </p>
+    `;
     const fallbackEnvelope = screen.querySelector('#envelope');
     const fallbackButton = screen.querySelector('#envelope-open');
     fallbackButton?.addEventListener('click', () => {
@@ -262,10 +275,10 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
     let playPromise;
     try {
       playPromise = video.play();
-    } catch {
+    } catch (error) {
       introStarted = false;
       tapTarget?.classList.remove('is-playing');
-      showClassicFallback();
+      showClassicFallback(error);
       return;
     }
 
@@ -275,10 +288,10 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
           // Start optional music only after WebKit has accepted the video.
           onTapToOpen?.();
         })
-        .catch(() => {
+        .catch((error) => {
           introStarted = false;
           tapTarget?.classList.remove('is-playing');
-          showClassicFallback();
+          showClassicFallback(error);
         });
     } else {
       onTapToOpen?.();
