@@ -80,13 +80,12 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
   const useVideo = Boolean(src) && config.envelope?.useVideo !== false;
   const textRevealAt = getTextRevealTime(config);
 
-  screen.classList.toggle('envelope-screen--video', useVideo);
-  screen.innerHTML = useVideo ? buildVideoEnvelopeHtml(config) : buildClassicEnvelopeHtml(config);
-
+  // Always land on the envelope. The video element is created only after
+  // the visitor taps the envelope seal, inside that same user interaction.
+  screen.classList.remove('envelope-screen--video', 'is-dismissed');
+  screen.innerHTML = buildClassicEnvelopeHtml(config);
   document.body.classList.add('envelope-active');
-  if (useVideo) {
-    document.body.classList.add('envelope-active--video');
-  }
+  document.body.classList.remove('envelope-active--video');
 
   let opened = false;
   let introStarted = false;
@@ -95,6 +94,7 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
   let playing = false;
   let rafId = 0;
   let intervalId = 0;
+  let video = null;
 
   function stopWatchers() {
     playing = false;
@@ -102,6 +102,7 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
     rafId = 0;
     if (intervalId) clearInterval(intervalId);
     intervalId = 0;
+    video?.removeEventListener('timeupdate', maybeRevealHeroText);
   }
 
   function revealHeroTextNow() {
@@ -126,10 +127,10 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
       if (playing && !heroTextShown) rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
-    intervalId = window.setInterval(maybeRevealHeroText, 16);
+    intervalId = window.setInterval(maybeRevealHeroText, 100);
     video?.addEventListener('timeupdate', maybeRevealHeroText);
 
-    if (typeof video.requestVideoFrameCallback === 'function') {
+    if (typeof video?.requestVideoFrameCallback === 'function') {
       const onFrame = (_now, metadata) => {
         if (!playing || heroTextShown) return;
         if (metadata.mediaTime >= textRevealAt) {
@@ -144,7 +145,6 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
 
   function finish(videoEndTime) {
     stopWatchers();
-    video?.removeEventListener('timeupdate', maybeRevealHeroText);
     attachCinematicContentToHero();
     document.getElementById('main-content')?.style.setProperty('visibility', 'visible');
     screen.classList.add('is-dismissed');
@@ -154,53 +154,6 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
       onOpened?.(videoEndTime);
     }, useVideo ? 500 : 900);
   }
-
-  if (!useVideo) {
-    const envelope = screen.querySelector('#envelope');
-    const openBtn = screen.querySelector('#envelope-open');
-
-    function openClassic() {
-      if (opened) return;
-      opened = true;
-      openBtn.disabled = true;
-      onTapToOpen?.();
-
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduced) {
-        finish();
-        return;
-      }
-
-      envelope.classList.add('is-opening');
-      window.setTimeout(() => envelope.classList.add('is-open'), 50);
-      window.setTimeout(() => finish(), 1400);
-    }
-
-    openBtn.addEventListener('click', openClassic);
-    return;
-  }
-
-  const video = screen.querySelector('#envelope-video');
-  const tapTarget = screen.querySelector('#envelope-tap');
-  const diagnosticElement = screen.querySelector('#video-diagnostic');
-
-  function updateVideoDiagnostic(eventName, extra = '') {
-    if (!diagnosticElement || !video) return;
-    const mediaError = video.error;
-    diagnosticElement.textContent = [
-      `Event: ${eventName}`,
-      `readyState: ${video.readyState} | networkState: ${video.networkState}`,
-      `paused: ${video.paused} | time: ${Number(video.currentTime || 0).toFixed(2)}s`,
-      `size: ${video.videoWidth || 0}x${video.videoHeight || 0}`,
-      `error: ${mediaError ? `${mediaError.code} ${mediaError.message || ''}` : 'none'}`,
-      extra
-    ].filter(Boolean).join('\\n');
-  }
-
-  ['loadstart', 'loadedmetadata', 'loadeddata', 'canplay', 'playing', 'waiting', 'stalled', 'suspend', 'error', 'timeupdate'].forEach((eventName) => {
-    video?.addEventListener(eventName, () => updateVideoDiagnostic(eventName));
-  });
-  updateVideoDiagnostic('initialized');
 
   function transferVideoToHero() {
     const heroMedia = document.querySelector('#hero .hero__media');
@@ -216,37 +169,19 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
     if (opened) return;
     opened = true;
     if (!heroTextShown) showCinematicTextStage({ instant: true });
-
-    // SCROLL is intentionally hidden while the video is playing.
-    // Reveal it only after the video has completed, with a soft fade/slide.
-    const scrollControl = document.querySelector('.hero__scroll--cinematic');
-    scrollControl?.classList.add('is-video-complete');
-    const endTime =
-      heroVisualHoldTime > 0
-        ? heroVisualHoldTime
-        : video?.currentTime ?? 0;
+    document.querySelector('.hero__scroll--cinematic')?.classList.add('is-video-complete');
+    const endTime = heroVisualHoldTime > 0 ? heroVisualHoldTime : video?.currentTime ?? 0;
     video?.pause();
     transferVideoToHero();
     finish(endTime);
   }
 
-  function showClassicFallback(playError) {
+  function showClassicFallback() {
     stopWatchers();
-    const mediaError = video?.error;
-    const diagnostic = [
-      playError?.name || 'PlaybackError',
-      playError?.message || 'The browser could not start the intro video.',
-      `readyState=${video?.readyState ?? 'n/a'}`,
-      `networkState=${video?.networkState ?? 'n/a'}`,
-      `mediaError=${mediaError ? `${mediaError.code}: ${mediaError.message || 'no message'}` : 'none'}`
-    ].join(' | ');
-    console.error('[Wedding intro video]', diagnostic, playError || mediaError || '');
+    video?.pause();
     screen.classList.remove('envelope-screen--video');
-    screen.innerHTML = buildClassicEnvelopeHtml(config) + `
-      <p role="status" style="position:fixed;left:12px;right:12px;bottom:8px;z-index:20;padding:8px 10px;border-radius:8px;background:rgba(35,15,20,.88);color:#fff;font:11px/1.45 monospace;overflow-wrap:anywhere;text-align:left">
-        Video diagnostic: ${diagnostic.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}
-      </p>
-    `;
+    document.body.classList.remove('envelope-active--video');
+    screen.innerHTML = buildClassicEnvelopeHtml(config);
     const fallbackEnvelope = screen.querySelector('#envelope');
     const fallbackButton = screen.querySelector('#envelope-open');
     fallbackButton?.addEventListener('click', () => {
@@ -260,71 +195,72 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
     });
   }
 
-  function playIntro() {
-    if (opened || introStarted || !video) return;
+  function startVideoFromEnvelopeTap() {
+    if (opened || introStarted) return;
+    introStarted = true;
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      introStarted = true;
-      onTapToOpen?.();
-      showCinematicTextStage({ instant: true });
-      handoff();
+    // Replace the envelope with the video only after the seal is tapped.
+    screen.classList.add('envelope-screen--video');
+    document.body.classList.add('envelope-active--video');
+    screen.innerHTML = buildVideoEnvelopeHtml(config);
+    video = screen.querySelector('#envelope-video');
+    if (!video) {
+      showClassicFallback();
       return;
     }
 
-    introStarted = true;
-    tapTarget?.classList.add('is-playing');
     video.muted = true;
+    video.defaultMuted = true;
     video.playsInline = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
 
-    video.addEventListener(
-      'ended',
-      () => {
-        handoff();
-      },
-      { once: true }
-    );
+    video.addEventListener('ended', handoff, { once: true });
+    if (config.theme?.heroHtmlSyncedToVideo !== false) startRevealWatchers();
 
-    const syncHtmlToVideo = config.theme?.heroHtmlSyncedToVideo !== false;
-    if (syncHtmlToVideo) startRevealWatchers();
-
-    // IMPORTANT for iOS Safari and iOS Chrome (both use WebKit):
-    // call video.play() directly in the tap handler. Do not seek first and
-    // do not start background audio before this call; either can consume the
-    // short-lived user activation and make WebKit reject video playback.
-    updateVideoDiagnostic('tap received; calling play()');
+    // Call play synchronously in the original seal-tap handler.
     let playPromise;
     try {
       playPromise = video.play();
-    } catch (error) {
+    } catch {
       introStarted = false;
-      tapTarget?.classList.remove('is-playing');
-      showClassicFallback(error);
+      showClassicFallback();
       return;
     }
 
     if (playPromise && typeof playPromise.then === 'function') {
-      playPromise
-        .then(() => {
-          updateVideoDiagnostic('play() resolved; waiting for playing event');
-          // Start optional music only after WebKit has accepted the video.
-          onTapToOpen?.();
-        })
-        .catch((error) => {
-          updateVideoDiagnostic('play() rejected', `${error?.name || 'Error'}: ${error?.message || ''}`);
-          introStarted = false;
-          tapTarget?.classList.remove('is-playing');
-          showClassicFallback(error);
-        });
+      playPromise.then(() => {
+        onTapToOpen?.();
+      }).catch(() => {
+        introStarted = false;
+        showClassicFallback();
+      });
     } else {
       onTapToOpen?.();
     }
   }
 
+  const envelope = screen.querySelector('#envelope');
+  const openBtn = screen.querySelector('#envelope-open');
+  openBtn?.addEventListener('click', () => {
+    if (opened || introStarted) return;
+    openBtn.disabled = true;
 
-  tapTarget?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    playIntro();
+    if (useVideo) {
+      startVideoFromEnvelopeTap();
+      return;
+    }
+
+    opened = true;
+    onTapToOpen?.();
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      finish();
+      return;
+    }
+    envelope?.classList.add('is-opening');
+    window.setTimeout(() => envelope?.classList.add('is-open'), 50);
+    window.setTimeout(() => finish(), 1400);
   });
-  screen.addEventListener('click', () => playIntro());
 }
