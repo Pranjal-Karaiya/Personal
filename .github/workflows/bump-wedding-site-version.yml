@@ -22,7 +22,7 @@ jobs:
         shell: bash
         run: |
           git fetch origin main
-          COUNT=$(git rev-list --count origin/main..HEAD)
+          COUNT=$(git log origin/main..HEAD --format="%an" | grep -vc "^github-actions[bot]$" || true)
           echo "value=1.0.${COUNT}" >> "$GITHUB_OUTPUT"
       - name: Commit updated version
         env:
