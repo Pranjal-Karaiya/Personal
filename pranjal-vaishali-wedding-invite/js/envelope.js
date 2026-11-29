@@ -63,7 +63,6 @@ function buildVideoEnvelopeHtml(config) {
     ></video>
     <div class="envelope-screen__shade" aria-hidden="true"></div>
     <button type="button" class="envelope-screen__tap" id="envelope-tap" aria-label="Tap to play invitation video"></button>
-    <pre id="video-diagnostic" role="status" aria-live="polite" style="position:fixed;left:8px;right:8px;bottom:8px;z-index:10;margin:0;padding:8px 10px;border-radius:8px;background:rgba(20,12,16,.82);color:#fff;font:10px/1.4 monospace;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none">Video diagnostic: waiting for tap</pre>
   `;
 }
 
