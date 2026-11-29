@@ -366,6 +366,15 @@ async function initControls() {
   return musicController;
 }
 
+function initSiteVersion() {
+  const versionElement = document.getElementById("site-version");
+  if (!versionElement) return;
+  fetch("./version.json", { cache: "no-store" })
+    .then((response) => { if (!response.ok) throw new Error("Version file unavailable"); return response.json(); })
+    .then(({ version }) => { if (typeof version === "string" && version.trim()) versionElement.textContent = `v${version.trim()}`; })
+    .catch(() => {});
+}
+
 function applyMeta() {
   document.title = `${weddingConfig.couple.displayName} | Wedding Invitation`;
 }
@@ -395,6 +404,7 @@ function bootSite(musicController, videoHandoffTime) {
 
 document.addEventListener('DOMContentLoaded', async () => {
   applyMeta();
+  initSiteVersion();
   renderHero();
   renderInvitation();
   renderCountdown();

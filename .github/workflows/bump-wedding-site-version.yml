@@ -1,0 +1,37 @@
+name: Bump wedding site version
+
+on:
+  push:
+    branches:
+      - iphone_changes
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bump-version:
+    if: ${{ github.actor != 'github-actions[bot]' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Calculate version from commits on this branch
+        id: version
+        shell: bash
+        run: |
+          git fetch origin main
+          COUNT=$(git rev-list --count origin/main..HEAD)
+          echo "value=1.0.${COUNT}" >> "$GITHUB_OUTPUT"
+      - name: Commit updated version
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          printf '{\n  "version": "%s"\n}\n' "$VERSION" > pranjal-vaishali-wedding-invite/version.json
+          if git diff --quiet -- pranjal-vaishali-wedding-invite/version.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pranjal-vaishali-wedding-invite/version.json
+          git commit -m "chore: bump site version to $VERSION"
+          git push

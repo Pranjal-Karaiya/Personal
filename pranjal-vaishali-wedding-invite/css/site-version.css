@@ -1,0 +1,7 @@
+.site-version {
+  position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 20;
+  padding: .38rem .7rem; border: 1px solid rgba(212,175,55,.78); border-radius: 999px;
+  background: rgba(61,26,34,.78); color: #f8e8c2; font: 600 .68rem/1.2 Georgia,serif;
+  letter-spacing: .13em; text-shadow: 0 1px 4px rgba(0,0,0,.45); box-shadow: 0 2px 12px rgba(0,0,0,.2);
+  pointer-events: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
