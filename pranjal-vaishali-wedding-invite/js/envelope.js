@@ -46,26 +46,20 @@ function buildClassicEnvelopeHtml(config) {
   `;
 }
 
-function buildVideoEnvelopeHtml(config) {
-  const src = getVideoSrc(config);
-
+function buildVideoPosterHtml() {
+  const posterSrc = 'assets/images/hero/Pasted 2026-11-29 at 2.38.29 PM.png';
   return `
     <div class="site-version" id="site-version" aria-label="Website version">v1.0.3</div>
-    <video
-      class="envelope-screen__video"
-      id="envelope-video"
-      src="${src}"
-      playsinline
-      webkit-playsinline
-      muted
-      preload="auto"
-      disablePictureInPicture
-    ></video>
-    <div class="envelope-screen__shade" aria-hidden="true"></div>
-    <button type="button" class="envelope-screen__tap" id="envelope-tap" aria-label="Tap to play invitation video"></button>
+    <img
+      class="envelope-screen__poster"
+      id="envelope-video-poster"
+      src="${posterSrc}"
+      alt="Pranjal and Vaishali wedding invitation"
+      fetchpriority="high"
+    />
+    <button type="button" class="envelope-screen__tap" id="envelope-tap" aria-label="Play wedding invitation video"></button>
   `;
 }
-
 
 export function initEnvelope(config, onOpened, onTapToOpen) {
   const enabled = config.envelope?.enabled !== false;
@@ -79,10 +73,11 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
   const useVideo = Boolean(src) && config.envelope?.useVideo !== false;
   const textRevealAt = getTextRevealTime(config);
 
-  // Always land on the envelope. The video element is created only after
-  // the visitor taps the envelope seal, inside that same user interaction.
-  screen.classList.remove('envelope-screen--video', 'is-dismissed');
-  screen.innerHTML = buildClassicEnvelopeHtml(config);
+  // Show the supplied still image as the initial screen. The video is only
+  // created after the visitor taps, so the still can be replaced seamlessly.
+  screen.classList.remove('envelope-screen--video', 'envelope-screen--poster', 'is-dismissed');
+  screen.innerHTML = useVideo ? buildVideoPosterHtml() : buildClassicEnvelopeHtml(config);
+  if (useVideo) screen.classList.add('envelope-screen--poster');
   document.body.classList.add('envelope-active');
   document.body.classList.remove('envelope-active--video');
 
@@ -94,6 +89,8 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
   let rafId = 0;
   let intervalId = 0;
   let video = null;
+  let poster = screen.querySelector('#envelope-video-poster');
+  let tapTarget = screen.querySelector('#envelope-tap');
 
   function stopWatchers() {
     playing = false;
@@ -178,52 +175,66 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
   function showClassicFallback() {
     stopWatchers();
     video?.pause();
+    video?.remove();
+    video = null;
+    introStarted = false;
     screen.classList.remove('envelope-screen--video');
     document.body.classList.remove('envelope-active--video');
-    screen.innerHTML = buildClassicEnvelopeHtml(config);
-    const fallbackEnvelope = screen.querySelector('#envelope');
-    const fallbackButton = screen.querySelector('#envelope-open');
-    fallbackButton?.addEventListener('click', () => {
-      if (opened) return;
-      opened = true;
-      fallbackButton.disabled = true;
-      onTapToOpen?.();
-      fallbackEnvelope?.classList.add('is-opening');
-      window.setTimeout(() => fallbackEnvelope?.classList.add('is-open'), 50);
-      window.setTimeout(() => finish(), 1400);
-    });
+    poster?.classList.remove('is-hidden');
+    tapTarget?.classList.remove('is-hidden');
+    tapTarget?.removeAttribute('disabled');
+  }
+
+  function revealVideoOverPoster() {
+    if (!video || opened) return;
+    video.classList.add('is-visible');
+    poster?.classList.add('is-hidden');
+    tapTarget?.classList.add('is-hidden');
+    window.setTimeout(() => {
+      poster?.remove();
+      poster = null;
+      tapTarget?.remove();
+      tapTarget = null;
+    }, 260);
   }
 
   function startVideoFromEnvelopeTap() {
-    if (opened || introStarted) return;
+    if (opened || introStarted || !useVideo) return;
     introStarted = true;
 
-    // Replace the envelope with the video only after the seal is tapped.
     screen.classList.add('envelope-screen--video');
     document.body.classList.add('envelope-active--video');
-    screen.innerHTML = buildVideoEnvelopeHtml(config);
-    video = screen.querySelector('#envelope-video');
-    if (!video) {
-      showClassicFallback();
-      return;
-    }
 
+    video = document.createElement('video');
+    video.className = 'envelope-screen__video';
+    video.src = src;
     video.muted = true;
     video.defaultMuted = true;
     video.playsInline = true;
+    video.preload = 'auto';
     video.setAttribute('muted', '');
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', '');
+    video.setAttribute('disablePictureInPicture', '');
+    screen.insertBefore(video, tapTarget || null);
 
     video.addEventListener('ended', handoff, { once: true });
+    video.addEventListener('playing', () => {
+      if (typeof video.requestVideoFrameCallback === 'function') {
+        video.requestVideoFrameCallback(() => revealVideoOverPoster());
+      } else {
+        revealVideoOverPoster();
+      }
+    }, { once: true });
+
     if (config.theme?.heroHtmlSyncedToVideo !== false) startRevealWatchers();
 
-    // Call play synchronously in the original seal-tap handler.
+    // Keep the poster visible until the first actual video frame is rendered.
+    // Calling play() directly in this tap handler preserves iOS user activation.
     let playPromise;
     try {
       playPromise = video.play();
     } catch {
-      introStarted = false;
       showClassicFallback();
       return;
     }
@@ -232,7 +243,6 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
       playPromise.then(() => {
         onTapToOpen?.();
       }).catch(() => {
-        introStarted = false;
         showClassicFallback();
       });
     } else {
@@ -242,6 +252,13 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
 
   const envelope = screen.querySelector('#envelope');
   const openBtn = screen.querySelector('#envelope-open');
+  if (useVideo) {
+    tapTarget?.addEventListener('click', (event) => {
+      event.preventDefault();
+      startVideoFromEnvelopeTap();
+    }, { once: true });
+    return;
+  }
   openBtn?.addEventListener('click', () => {
     if (opened || introStarted) return;
     openBtn.disabled = true;
