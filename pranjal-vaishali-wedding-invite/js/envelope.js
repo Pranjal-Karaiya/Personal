@@ -12,55 +12,6 @@ function getTextRevealTime(config) {
   return Number.isFinite(t) ? t : 12;
 }
 
-function buildClassicEnvelopeHtml(config) {
-  const inviteText = config.envelope?.inviteText || 'You are invited';
-  const sealText = config.envelope?.sealText || 'Tap to open';
-  const names = config.couple?.displayName || '';
-  const dateLine = config.wedding?.displayDate || '';
-
-  return `
-    <div class="site-version" id="site-version" aria-label="Website version">v1.0.3</div>
-    <div class="envelope" id="envelope" role="presentation">
-      <div class="envelope__card" aria-hidden="true">
-        <div class="envelope__card-inner">
-          <p class="envelope__card-ornament" aria-hidden="true">✦</p>
-          <p class="envelope__card-names">${names}</p>
-          <p class="envelope__card-date">${dateLine}</p>
-        </div>
-      </div>
-      <div class="envelope__back">
-        <div class="envelope__pattern" aria-hidden="true"></div>
-        <div class="envelope__pocket" aria-hidden="true"></div>
-        <div class="envelope__flap-wrap">
-          <div class="envelope__flap">
-            <div class="envelope__flap-edge" aria-hidden="true"></div>
-          </div>
-        </div>
-        <p class="envelope__footer-text">${inviteText}</p>
-        <button type="button" class="envelope__seal" id="envelope-open" aria-label="Open wedding invitation">
-          <span>${sealText}</span>
-        </button>
-      </div>
-      <p class="envelope__hint">Tap the seal to continue</p>
-    </div>
-  `;
-}
-
-function buildVideoPosterHtml() {
-  const posterSrc = 'assets/images/hero/Pasted 2026-11-29 at 2.38.29 PM.png';
-  return `
-    <div class="site-version" id="site-version" aria-label="Website version">v1.0.3</div>
-    <img
-      class="envelope-screen__poster"
-      id="envelope-video-poster"
-      src="${posterSrc}"
-      alt="Pranjal and Vaishali wedding invitation"
-      fetchpriority="high"
-    />
-    <button type="button" class="envelope-screen__tap" id="envelope-tap" aria-label="Play wedding invitation video"></button>
-  `;
-}
-
 export function initEnvelope(config, onOpened, onTapToOpen) {
   const enabled = config.envelope?.enabled !== false;
   const screen = document.getElementById('envelope-screen');
@@ -73,11 +24,10 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
   const useVideo = Boolean(src) && config.envelope?.useVideo !== false;
   const textRevealAt = getTextRevealTime(config);
 
-  // Show the supplied still image as the initial screen. The video is only
-  // created after the visitor taps, so the still can be replaced seamlessly.
-  screen.classList.remove('envelope-screen--video', 'envelope-screen--poster', 'is-dismissed');
-  screen.innerHTML = useVideo ? buildVideoPosterHtml() : buildClassicEnvelopeHtml(config);
-  if (useVideo) screen.classList.add('envelope-screen--poster');
+  // The supplied still image is present in index.html as the default screen.
+  // Never generate or render the old CSS envelope here.
+  screen.classList.remove('envelope-screen--video', 'is-dismissed');
+  screen.classList.add('envelope-screen--poster');
   document.body.classList.add('envelope-active');
   document.body.classList.remove('envelope-active--video');
 
@@ -250,8 +200,6 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
     }
   }
 
-  const envelope = screen.querySelector('#envelope');
-  const openBtn = screen.querySelector('#envelope-open');
   if (useVideo) {
     tapTarget?.addEventListener('click', (event) => {
       event.preventDefault();
