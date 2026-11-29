@@ -406,7 +406,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderRsvp();
   renderFooter();
 
-  const musicController = await initControls();
+  // Mount the intro immediately. Waiting for the music controller here can leave
+  // Safari showing only the video's fallback background until the first user tap.
+  let musicController = null;
+  const controlsReady = initControls();
+  controlsReady.then((controller) => {
+    musicController = controller;
+  });
 
-  initEnvelope(weddingConfig, () => bootSite(musicController), () => musicController?.startFromUserGesture?.());
+  initEnvelope(
+    weddingConfig,
+    async (videoHandoffTime) => {
+      const controller = await controlsReady;
+      bootSite(controller, videoHandoffTime);
+    },
+    () => musicController?.startFromUserGesture?.()
+  );
 });
