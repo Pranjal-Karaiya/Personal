@@ -367,15 +367,24 @@ async function initControls() {
 }
 
 function initSiteVersion() {
-  fetch("./version.json", { cache: "no-store" })
-    .then((response) => { if (!response.ok) throw new Error("Version file unavailable"); return response.json(); })
+  const versionElement = document.getElementById('site-version');
+  if (!versionElement) return;
+
+  // The badge is outside the envelope DOM so innerHTML rendering cannot remove it.
+  fetch(new URL('version.json', document.baseURI), { cache: 'no-store' })
+    .then((response) => {
+      if (!response.ok) throw new Error('Version file unavailable');
+      return response.json();
+    })
     .then(({ version }) => {
-      const versionElement = document.getElementById("site-version");
-      if (versionElement && typeof version === "string" && version.trim()) {
+      if (typeof version === 'string' && version.trim()) {
         versionElement.textContent = `v${version.trim()}`;
       }
     })
-    .catch(() => {});
+    .catch(() => {
+      // Keep the baked-in version visible when offline or when Pages has not deployed version.json yet.
+    });
+
 }
 
 function applyMeta() {
