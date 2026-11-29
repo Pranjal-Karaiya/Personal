@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="css/sections.css">
     <link rel="stylesheet" href="css/responsive.css">
     <link rel="stylesheet" href="css/royal-prestige.css?v=20261022-2">
-    <link rel="stylesheet" href="css/envelope.css?v=20261129-image-to-video-1">
+    <link rel="stylesheet" href="css/envelope.css?v=20261129-poster-default-1">
     <link rel="stylesheet" href="css/site-version.css?v=20261129-2">
     <link rel="stylesheet" href="css/event-itinerary.css?v=20261021-5">
     <link rel="stylesheet" href="css/countdown-frames.css?v=20261022-10">
@@ -32,7 +32,10 @@
   </head>
   <body class="theme-royal-prestige">
     <div id="site-version" class="site-version" aria-label="Website version">v1.0.8</div>
-    <div id="envelope-screen" class="envelope-screen" role="dialog" aria-modal="true" aria-label="Wedding invitation envelope"></div>
+    <div id="envelope-screen" class="envelope-screen envelope-screen--poster" role="dialog" aria-modal="true" aria-label="Wedding invitation">
+      <img class="envelope-screen__poster" id="envelope-video-poster" src="assets/images/hero/Pasted%202026-11-29%20at%202.38.29%20PM.png" alt="Pranjal and Vaishali wedding invitation" fetchpriority="high">
+      <button type="button" class="envelope-screen__tap" id="envelope-tap" aria-label="Play wedding invitation video"></button>
+    </div>
 
     <div id="main-content">
       <header id="hero"></header>
@@ -64,6 +67,6 @@
       <button type="button" class="lightbox__nav lightbox__nav--next" aria-label="Next image">&#8250;</button>
     </div>
 
-    <script type="module" src="js/main.js?v=20261129-ios-live-diag-3"></script>
+    <script type="module" src="js/main.js?v=20261129-poster-default-1"></script>
   </body>
 </html>
