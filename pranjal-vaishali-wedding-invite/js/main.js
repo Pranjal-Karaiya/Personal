@@ -239,6 +239,12 @@ function renderEvents() {
 function renderGallery() {
   const section = document.getElementById('gallery');
   if (!section) return;
+  if (weddingConfig.features?.galleryEnabled === false) {
+    section.hidden = true;
+    section.replaceChildren();
+    return;
+  }
+  section.hidden = false;
 
   const items = weddingConfig.images.gallery
     .map(
@@ -379,7 +385,9 @@ function bootSite(musicController, videoHandoffTime) {
     initHeroSlideshow(heroEl, weddingConfig.theme?.heroSlideshowIntervalMs);
   }
   initCountdown(document.getElementById('countdown'), weddingConfig);
-  initGallery(document.getElementById('gallery-grid'), weddingConfig.images.gallery);
+  if (weddingConfig.features?.galleryEnabled !== false) {
+    initGallery(document.getElementById('gallery-grid'), weddingConfig.images.gallery);
+  }
   initScrollReveals();
 
   const heroReveal = document.getElementById('hero')?.querySelector('.reveal');
