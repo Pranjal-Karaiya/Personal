@@ -65,6 +65,9 @@ export const weddingConfig = {
     heroVideoBurnedInText: false,
     heroSlideshowIntervalMs: 5500
   },
+  features: {
+    galleryEnabled: false
+  },
   images: {
     hero: 'assets/images/hero/hero-main.svg',
     heroMobile: 'assets/images/hero/hero-mobile.svg',
