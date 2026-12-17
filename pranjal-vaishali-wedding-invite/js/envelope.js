@@ -12,72 +12,6 @@ function getTextRevealTime(config) {
   return Number.isFinite(t) ? t : 12;
 }
 
-function buildClassicEnvelopeHtml(config) {
-  const inviteText = config.envelope?.inviteText || 'You are invited';
-  const sealText = config.envelope?.sealText || 'Tap to open';
-  const names = config.couple?.displayName || '';
-  const dateLine = config.wedding?.displayDate || '';
-
-  return `
-    <div class="envelope" id="envelope" role="presentation">
-      <div class="envelope__card" aria-hidden="true">
-        <div class="envelope__card-inner">
-          <p class="envelope__card-ornament" aria-hidden="true">✦</p>
-          <p class="envelope__card-names">${names}</p>
-          <p class="envelope__card-date">${dateLine}</p>
-        </div>
-      </div>
-      <div class="envelope__back">
-        <div class="envelope__pattern" aria-hidden="true"></div>
-        <div class="envelope__pocket" aria-hidden="true"></div>
-        <div class="envelope__flap-wrap">
-          <div class="envelope__flap">
-            <div class="envelope__flap-edge" aria-hidden="true"></div>
-          </div>
-        </div>
-        <p class="envelope__footer-text">${inviteText}</p>
-        <button type="button" class="envelope__seal" id="envelope-open" aria-label="Open wedding invitation">
-          <span>${sealText}</span>
-        </button>
-      </div>
-      <p class="envelope__hint">Tap the seal to continue</p>
-    </div>
-  `;
-}
-
-function buildVideoEnvelopeHtml(config) {
-  const src = getVideoSrc(config);
-
-  return `
-    <video
-      class="envelope-screen__video"
-      id="envelope-video"
-      src="${src}"
-      playsinline
-      webkit-playsinline
-      muted
-      preload="auto"
-      disablePictureInPicture
-    ></video>
-    <div class="envelope-screen__shade" aria-hidden="true"></div>
-    <button type="button" class="envelope-screen__tap" id="envelope-tap" aria-label="Tap to play invitation video"></button>
-  `;
-}
-
-function primeVideoFrame(video) {
-  if (!video) return;
-  const seek = () => {
-    try {
-      video.currentTime = 0.01;
-    } catch {
-      /* ignore */
-    }
-    video.pause();
-  };
-  if (video.readyState >= 2) seek();
-  else video.addEventListener('loadeddata', seek, { once: true });
-}
-
 export function initEnvelope(config, onOpened, onTapToOpen) {
   const enabled = config.envelope?.enabled !== false;
   const screen = document.getElementById('envelope-screen');
@@ -90,13 +24,12 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
   const useVideo = Boolean(src) && config.envelope?.useVideo !== false;
   const textRevealAt = getTextRevealTime(config);
 
-  screen.classList.toggle('envelope-screen--video', useVideo);
-  screen.innerHTML = useVideo ? buildVideoEnvelopeHtml(config) : buildClassicEnvelopeHtml(config);
-
+  // The supplied still image is present in index.html as the default screen.
+  // Never generate or render the old CSS envelope here.
+  screen.classList.remove('envelope-screen--video', 'is-dismissed');
+  screen.classList.add('envelope-screen--poster');
   document.body.classList.add('envelope-active');
-  if (useVideo) {
-    document.body.classList.add('envelope-active--video');
-  }
+  document.body.classList.remove('envelope-active--video');
 
   let opened = false;
   let introStarted = false;
@@ -105,6 +38,9 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
   let playing = false;
   let rafId = 0;
   let intervalId = 0;
+  let video = null;
+  let poster = screen.querySelector('#envelope-video-poster');
+  let tapTarget = screen.querySelector('#envelope-tap');
 
   function stopWatchers() {
     playing = false;
@@ -112,6 +48,7 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
     rafId = 0;
     if (intervalId) clearInterval(intervalId);
     intervalId = 0;
+    video?.removeEventListener('timeupdate', maybeRevealHeroText);
   }
 
   function revealHeroTextNow() {
@@ -136,10 +73,10 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
       if (playing && !heroTextShown) rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
-    intervalId = window.setInterval(maybeRevealHeroText, 16);
+    intervalId = window.setInterval(maybeRevealHeroText, 100);
     video?.addEventListener('timeupdate', maybeRevealHeroText);
 
-    if (typeof video.requestVideoFrameCallback === 'function') {
+    if (typeof video?.requestVideoFrameCallback === 'function') {
       const onFrame = (_now, metadata) => {
         if (!playing || heroTextShown) return;
         if (metadata.mediaTime >= textRevealAt) {
@@ -154,7 +91,6 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
 
   function finish(videoEndTime) {
     stopWatchers();
-    video?.removeEventListener('timeupdate', maybeRevealHeroText);
     attachCinematicContentToHero();
     document.getElementById('main-content')?.style.setProperty('visibility', 'visible');
     screen.classList.add('is-dismissed');
@@ -164,34 +100,6 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
       onOpened?.(videoEndTime);
     }, useVideo ? 500 : 900);
   }
-
-  if (!useVideo) {
-    const envelope = screen.querySelector('#envelope');
-    const openBtn = screen.querySelector('#envelope-open');
-
-    function openClassic() {
-      if (opened) return;
-      opened = true;
-      openBtn.disabled = true;
-      onTapToOpen?.();
-
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduced) {
-        finish();
-        return;
-      }
-
-      envelope.classList.add('is-opening');
-      window.setTimeout(() => envelope.classList.add('is-open'), 50);
-      window.setTimeout(() => finish(), 1400);
-    }
-
-    openBtn.addEventListener('click', openClassic);
-    return;
-  }
-
-  const video = screen.querySelector('#envelope-video');
-  const tapTarget = screen.querySelector('#envelope-tap');
 
   function transferVideoToHero() {
     const heroMedia = document.querySelector('#hero .hero__media');
@@ -207,96 +115,116 @@ export function initEnvelope(config, onOpened, onTapToOpen) {
     if (opened) return;
     opened = true;
     if (!heroTextShown) showCinematicTextStage({ instant: true });
-
-    // SCROLL is intentionally hidden while the video is playing.
-    // Reveal it only after the video has completed, with a soft fade/slide.
-    const scrollControl = document.querySelector('.hero__scroll--cinematic');
-    scrollControl?.classList.add('is-video-complete');
-    const endTime =
-      heroVisualHoldTime > 0
-        ? heroVisualHoldTime
-        : video?.currentTime ?? 0;
+    document.querySelector('.hero__scroll--cinematic')?.classList.add('is-video-complete');
+    const endTime = heroVisualHoldTime > 0 ? heroVisualHoldTime : video?.currentTime ?? 0;
     video?.pause();
     transferVideoToHero();
     finish(endTime);
   }
 
-  function playIntro() {
-    if (opened || introStarted || !video) return;
-    introStarted = true;
-    onTapToOpen?.();
+  function showClassicFallback() {
+    stopWatchers();
+    video?.pause();
+    video?.remove();
+    video = null;
+    introStarted = false;
+    screen.classList.remove('envelope-screen--video');
+    document.body.classList.remove('envelope-active--video');
+    poster?.classList.remove('is-hidden');
+    tapTarget?.classList.remove('is-hidden');
+    tapTarget?.removeAttribute('disabled');
+  }
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      try {
-        video.currentTime = video.duration ? video.duration - 0.05 : 0;
-      } catch {
-        /* ignore */
+  function revealVideoOverPoster() {
+    if (!video || opened) return;
+    video.classList.add('is-visible');
+    poster?.classList.add('is-hidden');
+    tapTarget?.classList.add('is-hidden');
+    window.setTimeout(() => {
+      poster?.remove();
+      poster = null;
+      tapTarget?.remove();
+      tapTarget = null;
+    }, 260);
+  }
+
+  function startVideoFromEnvelopeTap() {
+    if (opened || introStarted || !useVideo) return;
+    introStarted = true;
+
+    screen.classList.add('envelope-screen--video');
+    document.body.classList.add('envelope-active--video');
+
+    video = document.createElement('video');
+    video.className = 'envelope-screen__video';
+    video.src = src;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.setAttribute('disablePictureInPicture', '');
+    screen.insertBefore(video, tapTarget || null);
+
+    video.addEventListener('ended', handoff, { once: true });
+    video.addEventListener('playing', () => {
+      if (typeof video.requestVideoFrameCallback === 'function') {
+        video.requestVideoFrameCallback(() => revealVideoOverPoster());
+      } else {
+        revealVideoOverPoster();
       }
-      showCinematicTextStage({ instant: true });
-      handoff();
+    }, { once: true });
+
+    if (config.theme?.heroHtmlSyncedToVideo !== false) startRevealWatchers();
+
+    // Keep the poster visible until the first actual video frame is rendered.
+    // Calling play() directly in this tap handler preserves iOS user activation.
+    let playPromise;
+    try {
+      playPromise = video.play();
+    } catch {
+      showClassicFallback();
       return;
     }
 
-    tapTarget?.classList.add('is-playing');
-    video.muted = true;
-    video.playsInline = true;
-
-    video.addEventListener(
-      'ended',
-      () => {
-        handoff();
-      },
-      { once: true }
-    );
-
-    const syncHtmlToVideo = config.theme?.heroHtmlSyncedToVideo !== false;
-
-    const beginFromStart = () => {
-      if (syncHtmlToVideo) startRevealWatchers();
-
-      // Start the video first while the tap gesture is still active.
-      // Safari can reject video.play() if another media element consumes
-      // the transient user activation first.
-      const playPromise = video.play();
-
-      if (playPromise && typeof playPromise.then === 'function') {
-        playPromise
-          .then(() => {
-            onTapToOpen?.();
-          })
-          .catch(() => {
-            introStarted = false;
-            tapTarget?.classList.remove('is-playing');
-          });
-      } else {
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise.then(() => {
         onTapToOpen?.();
-      }
-    };
-
-    const onSeeked = () => {
-      video.removeEventListener('seeked', onSeeked);
-      beginFromStart();
-    };
-
-    try {
-      video.pause();
-      video.currentTime = 0;
-      if (video.seeking) {
-        video.addEventListener('seeked', onSeeked);
-      } else {
-        beginFromStart();
-      }
-    } catch {
-      beginFromStart();
+      }).catch(() => {
+        showClassicFallback();
+      });
+    } else {
+      onTapToOpen?.();
     }
   }
 
-  primeVideoFrame(video);
+  if (useVideo) {
+    tapTarget?.addEventListener('click', (event) => {
+      event.preventDefault();
+      startVideoFromEnvelopeTap();
+    });
+    return;
+  }
+  openBtn?.addEventListener('click', () => {
+    if (opened || introStarted) return;
+    openBtn.disabled = true;
 
-  tapTarget?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    playIntro();
+    if (useVideo) {
+      startVideoFromEnvelopeTap();
+      return;
+    }
+
+    opened = true;
+    onTapToOpen?.();
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      finish();
+      return;
+    }
+    envelope?.classList.add('is-opening');
+    window.setTimeout(() => envelope?.classList.add('is-open'), 50);
+    window.setTimeout(() => finish(), 1400);
   });
-  screen.addEventListener('click', () => playIntro());
 }

@@ -5,8 +5,8 @@ import { initGallery } from './gallery.js?v=20261003-2';
 import { initMusicControl } from './music.js?v=20261003-2';
 import { initScrollReveals } from './animations.js?v=20261003-2';
 import { initBackToTop } from './navigation.js?v=20261003-2';
-import { initHeroSlideshow, initHeroVideoPaused } from './hero.js?v=20261003-2';
-import { initEnvelope } from './envelope.js?v=20261003-2';
+import { initHeroSlideshow, initHeroVideoPaused } from './hero.js?v=20261129-ios-frame-fix-1';
+import { initEnvelope } from './envelope.js?v=20261129-poster-default-2';
 import { initDateReveal } from './date-reveal.js?v=20261003-2';
 import { mountCinematicContentInStage } from './cinematic-text.js?v=20261003-2';
 
@@ -372,6 +372,27 @@ async function initControls() {
   return musicController;
 }
 
+function initSiteVersion() {
+  const versionElement = document.getElementById('site-version');
+  if (!versionElement) return;
+
+  // The badge is outside the envelope DOM so innerHTML rendering cannot remove it.
+  fetch(new URL('version.json', document.baseURI), { cache: 'no-store' })
+    .then((response) => {
+      if (!response.ok) throw new Error('Version file unavailable');
+      return response.json();
+    })
+    .then(({ version }) => {
+      if (typeof version === 'string' && version.trim()) {
+        versionElement.textContent = `v${version.trim()}`;
+      }
+    })
+    .catch(() => {
+      // Keep the baked-in version visible when offline or when Pages has not deployed version.json yet.
+    });
+
+}
+
 function applyMeta() {
   document.title = `${weddingConfig.couple.displayName} | Wedding Invitation`;
 }
@@ -403,6 +424,7 @@ function bootSite(musicController, videoHandoffTime) {
 
 document.addEventListener('DOMContentLoaded', async () => {
   applyMeta();
+  initSiteVersion();
   renderHero();
   renderInvitation();
   renderCountdown();
@@ -414,7 +436,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderRsvp();
   renderFooter();
 
-  const musicController = await initControls();
+  // Mount the intro immediately. Waiting for the music controller here can leave
+  // Safari showing only the video's fallback background until the first user tap.
+  let musicController = null;
+  const controlsReady = initControls();
+  controlsReady.then((controller) => {
+    musicController = controller;
+  });
 
-  initEnvelope(weddingConfig, () => bootSite(musicController), () => musicController?.startFromUserGesture?.());
+  initEnvelope(
+    weddingConfig,
+    async (videoHandoffTime) => {
+      const controller = await controlsReady;
+      bootSite(controller, videoHandoffTime);
+    },
+    () => musicController?.startFromUserGesture?.()
+  );
 });

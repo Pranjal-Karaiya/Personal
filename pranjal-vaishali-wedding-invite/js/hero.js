@@ -15,41 +15,39 @@ export function initHeroSlideshow(root, intervalMs = 5500) {
   return () => window.clearInterval(id);
 }
 
-/** Hold hero video on the final frame (no loop, no replay). */
-export function initHeroVideoPaused(root, src, endTime) {
+/**
+ * Keep the intro video on the hero without seeking it again.
+ *
+ * iOS WebKit can blank or discard the displayed frame when currentTime is
+ * changed immediately after an ended event / DOM move. The intro video has
+ * already played under the user's tap, so retain its decoded final frame.
+ */
+export function initHeroVideoPaused(root, src) {
   const video = root?.querySelector('.hero__video');
   if (!video || !src) return;
 
   video.removeAttribute('loop');
-  if (!video.getAttribute('src') && src) {
+  video.muted = true;
+  video.playsInline = true;
+  video.setAttribute('playsinline', '');
+  video.setAttribute('webkit-playsinline', '');
+
+  if (!video.getAttribute('src')) {
     video.setAttribute('src', src);
   }
 
-  const park = () => {
-    const duration = video.duration;
-    if (!duration || !Number.isFinite(duration)) return;
-    const alreadyAtEnd = video.paused && video.currentTime >= duration - 0.15;
-    if (alreadyAtEnd) return;
-    const target =
-      typeof endTime === 'number' && endTime > 0
-        ? Math.min(endTime, duration - 0.04)
-        : duration - 0.04;
-    try {
-      video.currentTime = Math.max(0, target);
-    } catch {
-      /* ignore */
+  const holdDecodedFrame = () => {
+    if (video.readyState >= 2) {
+      video.pause();
+      video.removeEventListener('loadeddata', holdDecodedFrame);
     }
-    video.pause();
   };
 
-  if (video.paused && video.currentTime > 0.5 && video.duration && video.currentTime >= video.duration - 0.2) {
-    return;
-  }
-
-  if (video.readyState >= 1 && video.duration) {
-    park();
-  } else {
-    video.addEventListener('loadedmetadata', park, { once: true });
-    video.addEventListener('loadeddata', park, { once: true });
+  // The video is transferred from the intro after it ends. Do not assign
+  // currentTime here: preserving the last decoded frame is more reliable
+  // on iPhone Safari and Chrome than seeking again after the handoff.
+  holdDecodedFrame();
+  if (video.readyState < 2) {
+    video.addEventListener('loadeddata', holdDecodedFrame);
   }
 }
