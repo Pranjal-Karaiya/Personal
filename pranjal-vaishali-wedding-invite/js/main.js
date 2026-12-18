@@ -372,27 +372,6 @@ async function initControls() {
   return musicController;
 }
 
-function initSiteVersion() {
-  const versionElement = document.getElementById('site-version');
-  if (!versionElement) return;
-
-  // The badge is outside the envelope DOM so innerHTML rendering cannot remove it.
-  fetch(new URL('version.json', document.baseURI), { cache: 'no-store' })
-    .then((response) => {
-      if (!response.ok) throw new Error('Version file unavailable');
-      return response.json();
-    })
-    .then(({ version }) => {
-      if (typeof version === 'string' && version.trim()) {
-        versionElement.textContent = `v${version.trim()}`;
-      }
-    })
-    .catch(() => {
-      // Keep the baked-in version visible when offline or when Pages has not deployed version.json yet.
-    });
-
-}
-
 function applyMeta() {
   document.title = `${weddingConfig.couple.displayName} | Wedding Invitation`;
 }
@@ -424,7 +403,6 @@ function bootSite(musicController, videoHandoffTime) {
 
 document.addEventListener('DOMContentLoaded', async () => {
   applyMeta();
-  initSiteVersion();
   renderHero();
   renderInvitation();
   renderCountdown();
