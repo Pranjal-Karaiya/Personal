@@ -218,7 +218,7 @@ function renderEvents() {
           : '';
       const card = el(
         'article',
-        'event-card reveal',
+        `event-card event-card--${ev.visual || 'default'} reveal`,
         `
         <p class="event-card__date">${ev.date}</p>
         <p class="event-card__session">${ev.session}</p>
