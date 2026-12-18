@@ -1,6 +1,6 @@
 export const events = [
   {
-    date: '15 February 2027',
+    date: '14 February 2027',
     session: '7:30 PM',
     title: 'Ring Ceremony & Sangeet',
     guests: null,
@@ -16,7 +16,7 @@ export const events = [
     visual: 'haldi'
   },
   {
-    date: '14 February 2027',
+    date: '15 February 2027',
     session: '7:30 PM',
     title: 'Barat',
     guests: null,
@@ -24,14 +24,14 @@ export const events = [
     visual: 'barat'
   },
   {
-    date: '16 February 2027',
-    session: '8:00 PM',
+    date: '15 February 2027',
+    session: '8:30 PM',
     title: 'Reception & Varmala',
     guests: null,
     description: 'Two souls, one beautiful journey.',
     visual: 'reception-varmala'
   }
-];;
+];
 
 export const storyCopy = {
   heading: 'Our Story',
