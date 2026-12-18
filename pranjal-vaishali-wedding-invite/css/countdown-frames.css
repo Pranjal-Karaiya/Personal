@@ -267,3 +267,11 @@ body.theme-royal-prestige #countdown .countdown__passed {
 body.theme-royal-prestige #rsvp .body-muted {
   display: none !important;
 }
+
+
+/* Tighten the transition into the scratch-to-reveal section on mobile. */
+@media (max-width: 600px) {
+  body.theme-royal-prestige #countdown {
+    padding-bottom: 1.25rem !important;
+  }
+}
