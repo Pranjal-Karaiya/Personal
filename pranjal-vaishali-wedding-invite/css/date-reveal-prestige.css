@@ -83,3 +83,15 @@ body.theme-royal-prestige #date-reveal .date-reveal__month {
     padding-top: 0 !important;
   }
 }
+
+
+/* Match the mobile spacing between the countdown and scratch reveal sections. */
+@media (max-width: 600px) {
+  body.theme-royal-prestige #date-reveal {
+    padding-bottom: 2rem !important;
+  }
+
+  body.theme-royal-prestige #story {
+    padding-top: 0 !important;
+  }
+}
