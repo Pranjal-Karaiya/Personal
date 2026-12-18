@@ -41,3 +41,10 @@ body.theme-royal-prestige #date-reveal.date-reveal::after{
 }
 body.theme-royal-prestige #date-reveal .date-reveal__panel{background:transparent!important}
 body.theme-royal-prestige #date-reveal .date-reveal__content{background:var(--bg-card)!important;background-image:none!important}
+
+/* Add consistent top spacing before Wedding Events on mobile. */
+@media (max-width: 600px) {
+  body.theme-royal-prestige #events.events {
+    padding-top: 40px !important;
+  }
+}
