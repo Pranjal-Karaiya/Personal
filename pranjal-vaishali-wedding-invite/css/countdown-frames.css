@@ -203,7 +203,7 @@ body.theme-royal-prestige #countdown .countdown__passed {
 
 @media (max-width: 600px) {
   body.theme-royal-prestige #countdown {
-    padding-top: 2rem;
+    padding-top: 50px;
     padding-bottom: clamp(4.5rem, 12vw, 6rem);
   }
 
