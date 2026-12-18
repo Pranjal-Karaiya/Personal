@@ -931,3 +931,8 @@
 .theme-royal-prestige #rsvp .royal-card {
   margin-top: 0;
 }
+
+/* Keep disabled sections hidden even when theme styles set display. */
+#gallery[hidden] {
+  display: none !important;
+}

@@ -71,3 +71,27 @@ body.theme-royal-prestige #date-reveal .date-reveal__month {
     font-size: clamp(0.95rem, 4vw, 1.2rem);
   }
 }
+
+
+/* Keep the scratch-to-reveal heading visually closer to the countdown above. */
+@media (max-width: 600px) {
+  body.theme-royal-prestige #date-reveal {
+    padding-top: 40px !important;
+  }
+
+  body.theme-royal-prestige #date-reveal .date-reveal__panel {
+    padding-top: 0 !important;
+  }
+}
+
+
+/* Match the mobile spacing between the countdown and scratch reveal sections. */
+@media (max-width: 600px) {
+  body.theme-royal-prestige #date-reveal {
+    padding-bottom: 2rem !important;
+  }
+
+  body.theme-royal-prestige #story {
+    padding-top: 40px !important;
+  }
+}
