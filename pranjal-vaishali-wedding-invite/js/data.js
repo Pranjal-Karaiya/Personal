@@ -6,7 +6,6 @@ export const events = [
   { date: '14 February 2027', session: 'Dinner', title: 'Dinner', guests: 200, description: 'An evening feast to celebrate together.', image: 'assets/images/events/sangeet.svg' },
   { date: '15 February 2027', session: 'Morning', title: 'Breakfast', guests: 200, description: 'Start the wedding day with a hearty breakfast.', image: 'assets/images/events/wedding.svg' },
   { date: '15 February 2027', session: 'Afternoon', title: 'Lunch', guests: 150, description: 'Midday refreshments for our guests.', image: 'assets/images/events/wedding.svg' },
-  { date: '15 February 2027', session: 'Afternoon', title: 'Ring Ceremony & Sangeet', guests: 200, description: 'Music, dance, and the exchange of rings.', image: 'assets/images/events/sangeet.svg' },
   { date: '15 February 2027', session: 'Evening / Night', title: 'Reception', guests: '250–300', description: 'An elegant reception to honour our union.', image: 'assets/images/events/reception.svg' },
   { date: '16 February 2027', session: '12:00 PM', title: 'Checkout', guests: null, description: 'Safe travels and heartfelt thanks.', image: 'assets/images/events/reception.svg' }
 ];
