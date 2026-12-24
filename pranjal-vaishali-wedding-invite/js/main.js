@@ -1,5 +1,5 @@
 import { weddingConfig } from './config.js?v=20261003-2';
-import { events, storyCopy, invitationCopy } from './data.js?v=20261003-2';
+import { events, storyCopy, invitationCopy } from './data.js?v=20261224-wedding-1';
 import { initCountdown } from './countdown.js?v=20261003-2';
 import { initGallery } from './gallery.js?v=20261003-2';
 import { initMusicControl } from './music.js?v=20261003-2';
