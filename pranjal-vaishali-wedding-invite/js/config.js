@@ -35,7 +35,7 @@ export const weddingConfig = {
   },
   music: {
     enabled: true,
-    source: 'assets/video/1000265702.mp3'
+    source: 'assets/video/Ranjha%20(Flute%20Cover)%20clip.mp3'
   },
   share: {
     title: 'Pranjal & Vaishali — Wedding Invitation',
