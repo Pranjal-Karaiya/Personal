@@ -79,6 +79,10 @@ function renderHero() {
         heroVideo
           ? `
       <div class="hero__cinematic-inner">
+        <div class="hero__ganesh-invocation" aria-label="Shree Ganesh invocation">
+          <img class="hero__ganesh-art" src="assets/icons/Elegant%20White%20Ganesha%20Line%20Art.png" alt="Illustration of Lord Ganesha">
+          <img class="hero__ganesh-mantra" src="assets/icons/Elegant%20Devanagari%20Ganesh%20Invocation.png" alt="Traditional Shri Ganesh invocation in Devanagari">
+        </div>
         <p class="hero__welcome">${weddingConfig.hero?.welcomeMessage || 'We are honored to welcome you to the Wedding ceremony of..'}</p>
         <div class="hero__divider" aria-hidden="true"><span></span><span class="hero__divider-heart">♥</span><span></span></div>
         <div class="hero__couple-block">
