@@ -26,7 +26,7 @@ export const events = [
   {
     date: '15 February 2027',
     session: '8:30 PM',
-    title: 'Reception',
+    title: 'Wedding',
     guests: null,
     description: 'Two souls, one beautiful journey.',
     visual: 'reception-varmala'

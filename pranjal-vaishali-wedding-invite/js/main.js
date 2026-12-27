@@ -1,5 +1,5 @@
-import { weddingConfig } from './config.js?v=20261003-2';
-import { events, storyCopy, invitationCopy } from './data.js?v=20261003-2';
+import { weddingConfig } from './config.js?v=20261224-parents-1';
+import { events, storyCopy, invitationCopy } from './data.js?v=20261224-wedding-1';
 import { initCountdown } from './countdown.js?v=20261003-2';
 import { initGallery } from './gallery.js?v=20261003-2';
 import { initMusicControl } from './music.js?v=20261003-2';
@@ -82,8 +82,8 @@ function renderHero() {
         <p class="hero__welcome">${weddingConfig.hero?.welcomeMessage || 'We are honored to welcome you to the Wedding ceremony of..'}</p>
         <div class="hero__divider" aria-hidden="true"><span></span><span class="hero__divider-heart">♥</span><span></span></div>
         <div class="hero__couple-block">
-          <h1 class="script-names hero__name" data-couple-name="bride">${weddingConfig.couple.bride}</h1>
-          ${(weddingConfig.couple.brideLines || [])
+          <h1 class="script-names hero__name" data-couple-name="groom">${weddingConfig.couple.groom}</h1>
+          ${(weddingConfig.couple.groomLines || [])
             .map((line, i, arr) =>
               `<p class="hero__subline${i === arr.length - 1 ? ' hero__subline--role' : ''}">${line}</p>`
             )
@@ -91,8 +91,8 @@ function renderHero() {
         </div>
         <p class="hero__amp script-amp" data-couple-amp>&</p>
         <div class="hero__couple-block">
-          <h1 class="script-names hero__name" data-couple-name="groom">${weddingConfig.couple.groom}</h1>
-          ${(weddingConfig.couple.groomLines || [])
+          <h1 class="script-names hero__name" data-couple-name="bride">${weddingConfig.couple.bride}</h1>
+          ${(weddingConfig.couple.brideLines || [])
             .map((line, i, arr) =>
               `<p class="hero__subline${i === arr.length - 1 ? ' hero__subline--role' : ''}">${line}</p>`
             )

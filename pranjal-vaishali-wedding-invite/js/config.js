@@ -3,8 +3,8 @@ export const weddingConfig = {
     groom: 'Pranjal',
     bride: 'Vaishali',
     displayName: 'Pranjal & Vaishali',
-    groomLines: ['Son of Mr Ajay Kumar Karaiya & Mrs Archana Karaiya'],
-    brideLines: ['Daughter of Mr Kanhaiya Lal Saha & Mrs Sunita Saha']
+    groomLines: ['Son of Mrs Archana Karaiya & Mr Ajay Kumar Karaiya'],
+    brideLines: ['Daughter of Mrs Sunita Saha & Mr Kanhaiya Lal Saha']
   },
   hero: {
     welcomeMessage: 'We are honored to welcome you to the Wedding ceremony of..'
